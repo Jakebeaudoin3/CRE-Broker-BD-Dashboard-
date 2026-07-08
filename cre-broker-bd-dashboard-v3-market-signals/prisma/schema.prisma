@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id          String     @id @default(cuid())
+  name        String     @unique
+  industry    String?
+  website     String?
+  notes       String?
+  contacts    Contact[]
+  leases      Lease[]
+  activities  Activity[]
+  reminders   Reminder[]
+  marketSignals MarketSignal[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Contact {
+  id          String     @id @default(cuid())
+  name        String
+  title       String
+  email       String?
+  phone       String?
+  linkedInUrl String?
+  notes       String?
+  companyId   String
+  company     Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  activities  Activity[]
+  reminders   Reminder[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Lease {
+  id             String         @id @default(cuid())
+  property       String
+  address        String
+  suite          String?
+  squareFeet     Int
+  expirationDate DateTime
+  status         String         @default("cold")
+  notes          String?
+  ownerName      String?
+  source         String         @default("manual")
+  companyId      String
+  company        Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  activities     Activity[]
+  reminders      Reminder[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([status])
+  @@index([expirationDate])
+}
+
+model Activity {
+  id          String       @id @default(cuid())
+  type        String
+  subject     String
+  notes       String?
+  occurredAt  DateTime     @default(now())
+  companyId   String
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  contactId   String?
+  contact     Contact?     @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  leaseId     String?
+  lease       Lease?       @relation(fields: [leaseId], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([occurredAt])
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  role      String   @default("broker")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Reminder {
+  id          String    @id @default(cuid())
+  title       String
+  dueDate     DateTime
+  status      String    @default("open")
+  notes       String?
+  companyId   String?
+  company     Company?  @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  contactId   String?
+  contact     Contact?  @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  leaseId     String?
+  lease       Lease?    @relation(fields: [leaseId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([dueDate])
+  @@index([status])
+}
+
+model MarketSignal {
+  id          String   @id @default(cuid())
+  title       String
+  signalType  String
+  source      String
+  sourceUrl   String?
+  summary     String
+  signalDate  DateTime @default(now())
+  priority    Int      @default(50)
+  status      String   @default("new")
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([signalDate])
+  @@index([signalType])
+  @@index([priority])
+}
